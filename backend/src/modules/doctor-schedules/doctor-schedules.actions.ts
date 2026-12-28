@@ -39,6 +39,15 @@ export async function findDoctorIdByUserId(userId: string, clinicId: ClinicId) {
 	return doctor?.id;
 }
 
+export function lockDoctorSchedule(
+	transaction: PrismaTransaction,
+	doctorId: string,
+) {
+	return transaction.$queryRaw`
+		SELECT pg_advisory_xact_lock(hashtextextended(${doctorId}, 0)) IS NULL AS locked
+	`;
+}
+
 export async function listDoctorSchedules(
 	clinicId: ClinicId,
 	doctorId?: DoctorId,
@@ -82,6 +91,7 @@ export function createDoctorSchedule(
 export function updateDoctorSchedule(
 	id: string,
 	input: UpdateDoctorScheduleDto,
+	client: OrmContext = db,
 ) {
 	const updateData = {
 		...(input.dayOfWeek !== undefined && {
@@ -106,15 +116,18 @@ export function updateDoctorSchedule(
 		}),
 	};
 
-	return db.doctorSchedule.update({
+	return client.doctorSchedule.update({
 		where: { id: id as DoctorScheduleId },
 		data: updateData,
 		select: doctorScheduleSelect,
 	});
 }
 
-export function deleteDoctorSchedule(id: string) {
-	return db.doctorSchedule.delete({
+export function deleteDoctorSchedule(
+	id: string,
+	client: OrmContext = db,
+) {
+	return client.doctorSchedule.delete({
 		where: { id: id as DoctorScheduleId },
 	});
 }

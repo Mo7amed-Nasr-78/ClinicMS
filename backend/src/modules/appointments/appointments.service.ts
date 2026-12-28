@@ -14,11 +14,12 @@ import { findClinicIdForUser } from "../clinics/clinics.actions";
 import type { ClinicId } from "../clinics/clinics.actions";
 import {
 	listDoctorSchedules,
+	lockDoctorSchedule,
 	type DoctorId,
 } from "../doctor-schedules/doctor-schedules.actions.ts";
 import {
+	findScheduleIdForAvailableSlot,
 	isAppointmentBlocking,
-	isAppointmentSlotAvailable,
 	parseTimeMinutes,
 	scheduleTimeRangesOverlap,
 } from "../doctors/availability.ts";
@@ -171,7 +172,7 @@ export class AppointmentsService {
 			);
 		}
 		return db.$transaction(async (tx) => {
-			await this.lockDoctorSchedule(tx, input.doctorId);
+			await lockDoctorSchedule(tx, input.doctorId);
 			await this.lockPatientSchedule(tx, clinicId, input.patientId);
 			const [schedules, appointments, patientAppointments] =
 				await Promise.all([
@@ -222,15 +223,14 @@ export class AppointmentsService {
 				);
 			}
 
-			if (
-				!this.isBookableSlot(
-					date,
-					startTime,
-					endTime,
-					schedules,
-					appointments,
-				)
-			) {
+			const doctorScheduleId = this.getBookableScheduleId(
+				date,
+				startTime,
+				endTime,
+				schedules,
+				appointments,
+			);
+			if (!doctorScheduleId) {
 				throw new ConflictException(
 					"Appointment slot is no longer available",
 				);
@@ -241,6 +241,7 @@ export class AppointmentsService {
 				clinicId,
 				ownerId,
 				visitType.id,
+				doctorScheduleId,
 				tx,
 			);
 			await createBillForAppointment(
@@ -287,6 +288,7 @@ export class AppointmentsService {
 				appointmentId,
 				input,
 				ownerId,
+				appointment.doctorScheduleId,
 			);
 		}
 
@@ -321,7 +323,7 @@ export class AppointmentsService {
 		}
 
 		return db.$transaction(async (tx) => {
-			await this.lockDoctorSchedule(tx, doctorId);
+			await lockDoctorSchedule(tx, doctorId);
 			const [schedules, dayAppointments] = await Promise.all([
 				listDoctorSchedules(clinicId, doctorId as DoctorId, tx),
 				findDoctorAppointmentsForDate(
@@ -348,15 +350,14 @@ export class AppointmentsService {
 				);
 			}
 
-			if (
-				!this.isBookableSlot(
-					date,
-					startTime,
-					endTime,
-					schedules,
-					appointments,
-				)
-			) {
+			const doctorScheduleId = this.getBookableScheduleId(
+				date,
+				startTime,
+				endTime,
+				schedules,
+				appointments,
+			);
+			if (!doctorScheduleId) {
 				throw new ConflictException(
 					"Appointment slot is no longer available",
 				);
@@ -367,6 +368,7 @@ export class AppointmentsService {
 				appointmentId,
 				input,
 				ownerId,
+				doctorScheduleId,
 				tx,
 			);
 		});
@@ -500,15 +502,6 @@ export class AppointmentsService {
 		return doctor;
 	}
 
-	private async lockDoctorSchedule(
-		transaction: PrismaTransaction,
-		doctorId: string,
-	) {
-		await transaction.$queryRaw`
-			SELECT pg_advisory_xact_lock(hashtextextended(${doctorId}, 0)) IS NULL AS locked
-		`;
-	}
-
 	private async lockPatientSchedule(
 		transaction: PrismaTransaction,
 		clinicId: ClinicId,
@@ -519,7 +512,7 @@ export class AppointmentsService {
 		`;
 	}
 
-	private isBookableSlot(
+	private getBookableScheduleId(
 		date: string,
 		startTime: string,
 		endTime: string,
@@ -528,7 +521,7 @@ export class AppointmentsService {
 			ReturnType<typeof findDoctorAppointmentsForDate>
 		>,
 	) {
-		return isAppointmentSlotAvailable(
+		return findScheduleIdForAvailableSlot(
 			date,
 			startTime,
 			endTime,

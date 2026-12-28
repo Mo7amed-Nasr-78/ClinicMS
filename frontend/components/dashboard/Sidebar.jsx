@@ -32,7 +32,7 @@ function ClinicBrand() {
 				)}
 			</div>
 			<div className="min-w-0">
-				<p className="truncate text-sm font-semibold leading-tight text-brand-deep">
+				<p className="truncate text-sm font-semibold leading-tight text-brand-deep dark:text-ink">
 					{clinic?.name || "Clinic"}
 				</p>
 				<p className="truncate text-xs font-normal leading-tight text-ink-muted">
@@ -156,7 +156,7 @@ function NavList({ onNavigate, activeItem }) {
 							onClick={onNavigate}
 							className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-[0.9rem] transition-colors duration-150 ${
 								isActive
-									? "bg-surface-2 text-brand-deep font-medium"
+									? "bg-surface-2 text-brand-deep font-medium dark:text-ink"
 									: "text-ink-muted hover:bg-surface-2 hover:text-ink"
 							}`}
 						>

@@ -3,6 +3,7 @@ import test from "node:test";
 import { Temporal } from "temporal-polyfill";
 import {
 	calculateAvailabilitySlots,
+	findScheduleIdForAvailableSlot,
 	getUtcDayBounds,
 	isAppointmentBlocking,
 	isAppointmentSlotAvailable,
@@ -108,6 +109,39 @@ test("respects inclusive effective date bounds", () => {
 			[],
 		).length,
 		6,
+	);
+});
+
+test("resolves an available slot to the schedule that generated it", () => {
+	assert.equal(
+		findScheduleIdForAvailableSlot(
+			date,
+			"09:30",
+			"10:00",
+			[schedule()],
+			[],
+		),
+		"schedule-1",
+	);
+	assert.equal(
+		findScheduleIdForAvailableSlot(
+			date,
+			"9:30 AM",
+			"10:00 AM",
+			[schedule()],
+			[],
+		),
+		"schedule-1",
+	);
+	assert.equal(
+		findScheduleIdForAvailableSlot(
+			date,
+			"09:15",
+			"09:45",
+			[schedule()],
+			[],
+		),
+		undefined,
 	);
 });
 

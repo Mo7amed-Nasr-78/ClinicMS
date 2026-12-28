@@ -40,6 +40,10 @@ import {
 	doctorName,
 	patientName,
 } from "@/components/appointments/appointment-utils";
+import {
+	billStatusClass,
+	formatBillStatus,
+} from "@/components/bills/bill-utils";
 import { hasPermission } from "@/lib/permissions";
 
 const APPOINTMENT_STATUS_META = {
@@ -501,6 +505,34 @@ export function TodayQueue() {
 								{" - "}
 								{formatQueueTime(selectedAppointment.endAt)}
 							</p>
+						</div>
+						<div>
+							<p className="text-xs text-ink-muted">Visit type</p>
+							<p className="mt-1 font-medium text-ink">
+								{selectedAppointment.visitType.name}
+							</p>
+						</div>
+						<div>
+							<p className="text-xs text-ink-muted">Bill status</p>
+							<div className="mt-1 flex flex-wrap gap-1.5">
+								{selectedAppointment.bills.length > 0 ? (
+									selectedAppointment.bills.map((bill) => (
+										<Badge
+											key={bill.id}
+											variant="outline"
+											className={billStatusClass(
+												bill.status,
+											)}
+										>
+											{formatBillStatus(bill.status)}
+										</Badge>
+									))
+								) : (
+									<span className="font-medium text-ink">
+										No bill
+									</span>
+								)}
+							</div>
 						</div>
 						<div>
 							<p className="text-xs text-ink-muted">Status</p>

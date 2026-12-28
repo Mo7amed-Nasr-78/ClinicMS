@@ -80,7 +80,7 @@ export function VisitTypesTable({
 					variant="outline"
 					className={
 						row.original.isActive
-							? "border-brand/30 text-brand-deep"
+							? "border-brand/30 bg-brand/10 text-brand"
 							: "border-line text-ink-muted"
 					}
 				>

@@ -15,6 +15,7 @@ import {
 	deleteDoctorSchedule,
 	findDoctorIdByUserId,
 	findDoctorScheduleById,
+	lockDoctorSchedule,
 	listDoctorSchedules,
 	updateDoctorSchedule,
 } from "./doctor-schedules.actions.ts";
@@ -158,12 +159,39 @@ export class DoctorSchedulesService {
 				existingSchedule.effectiveTo?.toISOString(),
 		);
 
-		return updateDoctorSchedule(id, updateDoctorScheduleDto);
+		return db.$transaction(async (tx) => {
+			await lockDoctorSchedule(tx, existingSchedule.doctorId);
+			const appointments = await tx.appointment.count({
+				where: { doctorScheduleId: id },
+			});
+			if (appointments > 0) {
+				throw new ConflictException(
+					"Doctor schedule cannot be updated because it has registered appointments",
+				);
+			}
+
+			return updateDoctorSchedule(
+				id,
+				updateDoctorScheduleDto,
+				tx,
+			);
+		});
 	}
 
 	async remove(userId: string, id: string) {
 		const schedule = await this.findOne(userId, id);
-		await deleteDoctorSchedule(id);
+		await db.$transaction(async (tx) => {
+			await lockDoctorSchedule(tx, schedule.doctorId);
+			const appointments = await tx.appointment.count({
+				where: { doctorScheduleId: id },
+			});
+			if (appointments > 0) {
+				throw new ConflictException(
+					"Doctor schedule cannot be deleted because it has registered appointments",
+				);
+			}
+			await deleteDoctorSchedule(id, tx);
+		});
 		return {
 			message: "Doctor schedule deleted successfully",
 			schedule,

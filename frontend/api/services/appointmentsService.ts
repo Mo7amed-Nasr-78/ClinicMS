@@ -1,4 +1,5 @@
 import { httpClient } from "@/api/httpClient";
+import type { BillStatus } from "./billsService";
 
 export type CreateAppointmentPayload = {
 	doctorId: string;
@@ -55,6 +56,14 @@ export type AppointmentWithRelations = Appointment & {
 			email: string;
 		};
 	};
+	visitType: {
+		id: string;
+		name: string;
+	};
+	bills: {
+		id: string;
+		status: BillStatus;
+	}[];
 };
 
 export type AppointmentsResponse = {

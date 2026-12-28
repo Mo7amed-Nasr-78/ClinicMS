@@ -5,6 +5,7 @@ import type { UpdateAppointmentDto } from "./DTOs/updateAppointment.dto.ts";
 import { Temporal } from "temporal-polyfill";
 import {
 	Appointment_Source,
+	bill_Status,
 	appointment_Status,
 	type AppointmentStatus,
 } from "../../../prisma/enums.ts";
@@ -13,6 +14,7 @@ const appointmentSelect = {
 	id: true,
 	clinicId: true,
 	doctorId: true,
+	doctorScheduleId: true,
 	patientId: true,
 	visitTypeId: true,
 	appointmentDate: true,
@@ -40,7 +42,7 @@ export type DoctorId = string;
 export type PatientId = string;
 export type VisitTypeId = string;
 type UserId = string;
-type OrmContext = Pick<PrismaTransaction, "appointment">;
+type OrmContext = Pick<PrismaTransaction, "appointment" | "bill">;
 
 function toDatabaseDate(value: string) {
 	return new Date(`${value}T00:00:00.000Z`);
@@ -138,6 +140,12 @@ export async function findAppointmentsByClinicId(
 						isFollowUp: true,
 					},
 				},
+				bills: {
+					select: {
+						id: true,
+						status: true,
+					},
+				},
 			},
 			orderBy: { startAt: "asc" },
 			skip: pagination.offset,
@@ -191,6 +199,18 @@ export function findAppointmentsForDate(
 								email: true,
 							},
 						},
+					},
+				},
+				visitType: {
+					select: {
+						id: true,
+						name: true,
+					},
+				},
+				bills: {
+					select: {
+						id: true,
+						status: true,
 					},
 				},
 			},
@@ -428,6 +448,7 @@ export function createAppointment(
 	clinicId: ClinicId,
 	createdBy: string,
 	visitTypeId: string,
+	doctorScheduleId: string,
 	client: OrmContext = db,
 ) {
 	return client.appointment
@@ -435,6 +456,7 @@ export function createAppointment(
 			data: {
 				clinicId,
 				doctorId: input.doctorId as DoctorId,
+				doctorScheduleId,
 				patientId: input.patientId as PatientId,
 				visitTypeId: visitTypeId as VisitTypeId,
 				appointmentDate: toDatabaseDate(input.appointmentDate),
@@ -456,9 +478,11 @@ export function updateAppointmentById(
 	appointmentId: string,
 	input: UpdateAppointmentDto,
 	updatedBy: string,
+	doctorScheduleId: string | null,
 	client: OrmContext = db,
 ) {
 	const updateData = {
+		doctorScheduleId,
 		...(input.doctorId !== undefined && {
 			doctorId: input.doctorId as DoctorId,
 		}),
@@ -512,8 +536,8 @@ export function cancelAppointmentById(
 	cancelReason: string,
 	cancelledBy: string,
 ) {
-	return db.appointment
-		.update({
+	return db.$transaction(async (transaction) => {
+		const appointment = await transaction.appointment.update({
 			where: { id: appointmentId as AppointmentId, clinicId },
 			data: {
 				status: appointment_Status.cancelled,
@@ -522,8 +546,16 @@ export function cancelAppointmentById(
 				cancelledBy: cancelledBy as UserId,
 			},
 			select: appointmentSelect,
-		})
-		.then(appointmentWithDateOnly);
+		});
+		await transaction.bill.updateMany({
+			where: {
+				clinicId,
+				appointmentId: appointmentId as AppointmentId,
+			},
+			data: { status: bill_Status.cancelled },
+		});
+		return appointmentWithDateOnly(appointment);
+	});
 }
 
 export function completeAppointmentById(

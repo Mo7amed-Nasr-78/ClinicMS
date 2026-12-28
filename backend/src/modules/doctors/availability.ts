@@ -120,7 +120,7 @@ export function isAppointmentBlocking(status: string) {
 	return !["cancelled", "canceled"].includes(status.trim().toLowerCase());
 }
 
-export function calculateAvailabilitySlots(
+function calculateAvailabilitySlotsWithSchedule(
 	date: string,
 	schedules: AvailabilitySchedule[],
 	appointments: AvailabilityAppointment[],
@@ -245,7 +245,40 @@ export function calculateAvailabilitySlots(
 	return accepted.map((slot) => ({
 		startTime: new Date(slot.start).toISOString().slice(11, 16),
 		endTime: new Date(slot.end).toISOString().slice(11, 16),
+		scheduleId: slot.scheduleId,
 	}));
+}
+
+export function calculateAvailabilitySlots(
+	date: string,
+	schedules: AvailabilitySchedule[],
+	appointments: AvailabilityAppointment[],
+) {
+	return calculateAvailabilitySlotsWithSchedule(
+		date,
+		schedules,
+		appointments,
+	).map(({ startTime, endTime }) => ({ startTime, endTime }));
+}
+
+export function findScheduleIdForAvailableSlot(
+	date: string,
+	startTime: string,
+	endTime: string,
+	schedules: AvailabilitySchedule[],
+	appointments: AvailabilityAppointment[],
+) {
+	return calculateAvailabilitySlotsWithSchedule(
+		date,
+		schedules,
+		appointments,
+	).find(
+		(slot) =>
+			parseTimeMinutes(slot.startTime) ===
+				parseTimeMinutes(startTime) &&
+			parseTimeMinutes(slot.endTime) ===
+				parseTimeMinutes(endTime),
+	)?.scheduleId;
 }
 
 export function isAppointmentSlotAvailable(

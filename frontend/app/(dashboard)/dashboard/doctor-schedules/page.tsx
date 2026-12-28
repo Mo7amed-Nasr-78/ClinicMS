@@ -459,7 +459,7 @@ export default function DoctorSchedulesPage() {
 													...current,
 													isAvailable:
 														event
-															.target
+																.target
 															.checked,
 												}),
 											)
@@ -469,7 +469,7 @@ export default function DoctorSchedulesPage() {
 								</label>
 								<label className="flex items-center gap-2 text-sm text-ink">
 									<input
-										type="checkbox"
+										type="checkbox	"
 										checked={form.isActive}
 										onChange={(event) =>
 											setForm(

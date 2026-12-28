@@ -236,6 +236,7 @@ model DoctorSchedule {
   updatedAt     DateTime  @updatedAt @db.Timestamptz(6)
   doctor        Doctor    @relation(fields: [doctorId], references: [id])
   clinic        Clinic    @relation(fields: [clinicId], references: [id])
+  appointments  Appointment[]
 
   @@index([clinicId, doctorId, dayOfWeek])
   @@index([doctorId])
@@ -279,6 +280,7 @@ model Appointment {
   id                String            @id @default(uuid(7)) @db.Char(36)
   clinicId          String            @db.Char(36)
   doctorId          String            @db.Char(36)
+  doctorScheduleId  String?           @db.Char(36)
   patientId         String            @db.Char(36)
   visitTypeId       String            @db.Char(36)
   appointmentDate   DateTime          @db.Date
@@ -300,6 +302,7 @@ model Appointment {
   updatedAt         DateTime          @updatedAt @db.Timestamptz(6)
   clinic            Clinic            @relation(fields: [clinicId], references: [id])
   doctor            Doctor            @relation(fields: [doctorId], references: [id])
+  doctorSchedule    DoctorSchedule?   @relation(fields: [doctorScheduleId], references: [id], onDelete: Restrict)
   patient           Patient           @relation(fields: [patientId], references: [id])
   visitType         VisitType         @relation(fields: [visitTypeId], references: [id])
   medicalRecords    MedicalRecord[]
@@ -312,6 +315,7 @@ model Appointment {
   @@index([patientId])
   @@index([visitTypeId])
   @@index([doctorId])
+  @@index([doctorScheduleId])
 }
 
 model MedicalRecord {

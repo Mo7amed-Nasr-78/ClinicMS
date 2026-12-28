@@ -27,7 +27,7 @@ export function formatBillStatus(status: string) {
 export function billStatusClass(status: BillStatus) {
 	switch (status) {
 		case "paid":
-			return "border-brand/30 bg-brand/10 text-brand-deep";
+			return "border-brand/30 bg-brand/10 text-brand";
 		case "cancelled":
 			return "border-line bg-surface-2 text-ink-muted";
 		default:

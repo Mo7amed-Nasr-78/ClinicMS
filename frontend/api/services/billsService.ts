@@ -1,6 +1,6 @@
 import { httpClient } from "@/api/httpClient";
 
-export type BillStatus = "unpaid" | "paid" | "cancelled";
+export type BillStatus = "unpaid" | "partial" | "paid" | "cancelled";
 export type PaymentMethod = "cash" | "card" | "insurance" | "other";
 
 export type CreateBillPayload = {
